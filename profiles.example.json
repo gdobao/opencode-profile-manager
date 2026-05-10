@@ -1,0 +1,38 @@
+[
+  {
+    "name": "cheap",
+    "description": "Low-cost setup for budget-conscious tasks",
+    "model": "openai/gpt-4o-mini",
+    "small_model": "openai/gpt-4o-mini"
+  },
+  {
+    "name": "fast",
+    "description": "Optimized for speed and quick responses",
+    "model": "openai/gpt-4o-mini",
+    "small_model": "google/gemini-2.0-flash"
+  },
+  {
+    "name": "balanced",
+    "description": "Good balance between cost and quality",
+    "model": "openai/gpt-4o",
+    "small_model": "openai/gpt-4o-mini"
+  },
+  {
+    "name": "quality",
+    "description": "Higher quality for complex tasks",
+    "model": "anthropic/claude-sonnet-4-20250514",
+    "small_model": "openai/gpt-4o"
+  },
+  {
+    "name": "coding",
+    "description": "Optimized for software development",
+    "model": "anthropic/claude-sonnet-4-20250514",
+    "small_model": "anthropic/claude-3-5-haiku-20241022"
+  },
+  {
+    "name": "reasoning",
+    "description": "Heavy reasoning for complex analysis",
+    "model": "anthropic/claude-opus-4-20250514",
+    "small_model": "anthropic/claude-sonnet-4-20250514"
+  }
+]
