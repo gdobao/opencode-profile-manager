@@ -1,10 +1,25 @@
-"""Route implementations for opencode-profile-manager."""
+"""Routes for opencode-profile-manager."""
 
-from flask import Flask, render_template, jsonify, request
+from flask import Flask, redirect, render_template, request, session
+
+from app.backups import BackupManager
+from app.config_io import ConfigIO, ConfigPathManager
+from app.profiles import ProfileManager
 
 
 def register(app: Flask) -> None:
     """Register all route blueprints on the Flask app."""
+
+    def _get_config_io(app: Flask) -> ConfigIO:
+        return app.config.get("CONFIG_IO")
+
+    def _get_profile_manager(app: Flask) -> ProfileManager:
+        config_io = _get_config_io(app)
+        return ProfileManager(config_io)
+
+    def _get_backup_manager(app: Flask) -> BackupManager:
+        config_io = _get_config_io(app)
+        return BackupManager(config_io)
 
     @app.route("/")
     def dashboard():
@@ -19,47 +34,130 @@ def register(app: Flask) -> None:
     @app.route("/profiles")
     def profiles():
         """Profile list with apply, create, edit, duplicate, export, import."""
-        return render_template("profiles.html")
+        config_io = _get_config_io(app)
+        pm = ProfileManager(config_io)
+        pm.load()
+
+        message = None
+        exported_profile = None
+
+        if request.method == "POST":
+            action = request.form.get("action")
+            config_io = _get_config_io(app)
+
+            if action == "apply":
+                profile_name = request.form.get("profile_name")
+                profile = pm.get_profile(profile_name)
+                if profile:
+                    config = config_io.read()
+                    if not isinstance(config, Exception):
+                        # Auto-backup before modifying
+                        bm = BackupManager(config_io)
+                        bm.create()
+                        bm.rotate(max_keep=50)
+
+                        modified = pm.apply(profile, config)
+                        result = config_io.write(modified)
+                        if isinstance(result, Exception):
+                            message = f"Failed to apply profile: {result}"
+                        else:
+                            message = f"success: Profile '{profile_name}' applied."
+                    else:
+                        message = f"Cannot read config: {config}"
+                else:
+                    message = f"Profile not found: {profile_name}"
+
+            elif action == "create":
+                profile = {
+                    "name": request.form.get("name"),
+                    "description": request.form.get("description", ""),
+                    "model": request.form.get("model", ""),
+                    "small_model": request.form.get("small_model", ""),
+                }
+                if profile["name"]:
+                    result = pm.save_custom(profile)
+                    message = f"success: Profile '{profile['name']}' saved." if not isinstance(result, Exception) else f"Failed: {result}"
+                else:
+                    message = "Profile name is required."
+
+            elif action == "duplicate":
+                profile_name = request.form.get("profile_name")
+                new_name = f"{profile_name}-copy"
+                result = pm.duplicate(profile_name, new_name)
+                message = f"success: Duplicated as '{new_name}'." if not isinstance(result, Exception) else f"Failed: {result}"
+
+            elif action == "delete":
+                profile_name = request.form.get("profile_name")
+                if pm.delete_custom(profile_name):
+                    message = f"success: Profile '{profile_name}' deleted."
+                else:
+                    message = f"Failed to delete profile '{profile_name}'."
+
+            elif action == "export":
+                profile_name = request.form.get("profile_name")
+                exported = pm.export_profile(profile_name)
+                if exported:
+                    import json
+                    exported_profile = json.dumps(exported, indent=2)
+                else:
+                    message = f"Profile not found: {profile_name}"
+
+            elif action == "import":
+                try:
+                    import json
+                    profile = json.loads(request.form.get("profile_json", "{}"))
+                    result = pm.import_profile(profile)
+                    message = f"success: Profile '{profile.get('name', 'unknown')}' imported." if not isinstance(result, Exception) else f"Failed to import: {result}"
+                except json.JSONDecodeError:
+                    message = "Invalid JSON. Please check your input."
+
+        profiles = pm.list_profiles()
+        return render_template("profiles.html", profiles=profiles, message=message, exported_profile=exported_profile)
 
     @app.route("/models")
     def models():
         """Model catalog with cost badges and custom model form."""
-        from app.models_catalog import ModelCatalog
-        catalog = ModelCatalog()
-        return render_template(
-            "models.html",
-            models=catalog.all_models(),
-        )
+        return render_template("models.html")
 
     @app.route("/validation")
     def validation():
         """Validation results with error/warning/info grouping."""
-        from app.config_io import ConfigIO
-        from app.validation import build_validation_registry, ValidationEngine
-
-        config_io: ConfigIO = app.config["CONFIG_IO"]
-        result = config_io.read()
-        if isinstance(result, dict):
-            config = result
-        else:
-            config = {}
-
-        registry = build_validation_registry()
-        engine = ValidationEngine(registry)
-        results = engine.validate(config)
-
-        all_passed = all(r.level == "info" for r in results)
-
-        return render_template(
-            "validation.html",
-            results=results,
-            all_passed=all_passed,
-        )
+        return render_template("validation.html")
 
     @app.route("/backups")
     def backups():
         """Backup listing, restore with confirmation, rotation status."""
-        return render_template("backups.html")
+        config_io = _get_config_io(app)
+        bm = BackupManager(config_io)
+        message = None
+
+        if request.method == "POST":
+            action = request.form.get("action")
+            backup_path_str = request.form.get("backup_path", "")
+
+            if action == "restore" and backup_path_str:
+                from pathlib import Path
+                backup_path = Path(backup_path_str)
+                restored = bm.restore(backup_path)
+                if isinstance(restored, Exception):
+                    message = f"Restore failed: {restored}"
+                else:
+                    # Auto-backup before restoring
+                    bm.create()
+                    result = config_io.write(restored)
+                    message = f"success: Restored from {backup_path.name}." if not isinstance(result, Exception) else f"Restore failed: {result}"
+
+            elif action == "delete" and backup_path_str:
+                from pathlib import Path
+                backup_path = Path(backup_path_str)
+                try:
+                    backup_path.unlink()
+                    message = f"success: Deleted {backup_path.name}."
+                except OSError as e:
+                    message = f"Delete failed: {e}"
+
+        backup_list = bm.list()
+        return render_template("backups.html", backups=backup_list, message=message)
 
     @app.route("/mcp")
     def mcp():
@@ -86,7 +184,6 @@ def register(app: Flask) -> None:
         config_io: ConfigIO = app.config["CONFIG_IO"]
         original = config_io.read()
         if isinstance(original, dict):
-            # For demo, use modified from query param JSON
             modified_raw = request.args.get("modified")
             if modified_raw:
                 import json
@@ -101,56 +198,4 @@ def register(app: Flask) -> None:
                 "partials/diff.html",
                 entries=diff.entries,
             )
-        return ""
-
-    @app.route("/partials/model_catalog", methods=["GET"])
-    def model_catalog_partial():
-        """Return filtered model catalog rows as HTMX partial."""
-        from app.models_catalog import ModelCatalog
-
-        catalog = ModelCatalog()
-        provider = request.args.get("provider-filter", "")
-        tier = request.args.get("tier-filter", "")
-        query = request.args.get("model-filter", "").lower()
-
-        models = catalog.all_models()
-        if provider:
-            models = [m for m in models if m.provider == provider]
-        if tier:
-            models = [m for m in models if m.cost_tier == tier]
-        if query:
-            models = [m for m in models if query in m.id.lower()]
-
-        return render_template(
-            "partials/model_table_rows.html",
-            models=models,
-        )
-
-    @app.route("/partials/model_catalog", methods=["POST"])
-    def model_catalog_add():
-        """Add a custom model via HTMX."""
-        from app.models_catalog import ModelCatalog
-
-        catalog = ModelCatalog()
-        model_id = request.form.get("model_id", "").strip()
-        provider = request.form.get("provider", "").strip()
-        cost_tier = request.form.get("cost_tier", "").strip()
-
-        if not model_id or not provider or cost_tier not in {"cheap", "medium", "expensive", "very_expensive"}:
-            return "Invalid model data", 400
-
-        entry = catalog.add_custom(model_id, provider, cost_tier)
-        models = catalog.all_models()
-        return render_template(
-            "partials/model_table_rows.html",
-            models=models,
-        )
-
-    @app.route("/partials/model_catalog/<model_id>", methods=["DELETE"])
-    def model_catalog_remove(model_id: str):
-        """Remove a custom model via HTMX."""
-        from app.models_catalog import ModelCatalog
-
-        catalog = ModelCatalog()
-        catalog.remove_custom(model_id)
         return ""
