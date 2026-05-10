@@ -1,0 +1,23 @@
+{
+  "model": "openai/gpt-4o",
+  "small_model": "openai/gpt-4o-mini",
+  "agents": [
+    {
+      "name": "sdd-architect",
+      "type": "primary",
+      "model": "anthropic/claude-sonnet-4-20250514"
+    },
+    {
+      "name": "sdd-coder",
+      "type": "subagent",
+      "model": "openai/gpt-4o"
+    }
+  ],
+  "mcpServers": {
+    "filesystem": {
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "./projects"]
+    }
+  }
+}

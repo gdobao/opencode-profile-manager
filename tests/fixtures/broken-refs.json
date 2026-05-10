@@ -1,0 +1,12 @@
+{
+  "model": "openai/gpt-4o",
+  "agents": [
+    {
+      "name": "broken-ref-agent",
+      "type": "primary",
+      "tools": [
+        { "file": "./nonexistent/tools.yaml" }
+      ]
+    }
+  ]
+}
