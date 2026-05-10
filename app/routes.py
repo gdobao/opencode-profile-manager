@@ -12,6 +12,16 @@ from app.models_catalog import ModelCatalog
 from app.profiles import ProfileManager
 from app.validation import ValidationEngine
 
+SECRET_KEYS = frozenset({"apiKey", "key", "secret", "token", "password", "api_key"})
+
+def _redact_secrets(obj):
+    """Recursively mask secret values, preserving structure."""
+    if isinstance(obj, dict):
+        return {k: ("***REDACTED***" if k in SECRET_KEYS else _redact_secrets(v)) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_redact_secrets(item) for item in obj]
+    return obj
+
 
 def register(app: Flask) -> None:
     """Register all route blueprints on the Flask app."""
@@ -217,7 +227,12 @@ def register(app: Flask) -> None:
 
             elif action == "import":
                 try:
-                    profile = json.loads(request.form.get("profile_json", "{}"))
+                    profile_json = "{}"
+                    if "profile_file" in request.files:
+                        file = request.files["profile_file"]
+                        if file.filename:
+                            profile_json = file.read().decode("utf-8")
+                    profile = json.loads(profile_json)
                     result = pm.import_profile(profile)
                     message = f"Profile '{profile.get('name', 'unknown')}' imported." if not isinstance(result, Exception) else f"Failed: {result}"
                 except json.JSONDecodeError:
@@ -328,22 +343,30 @@ def register(app: Flask) -> None:
             if action == "restore" and backup_path_str:
                 from pathlib import Path
                 backup_path = Path(backup_path_str)
-                restored = bm.restore(backup_path)
-                if isinstance(restored, Exception):
-                    message = f"Restore failed: {restored}"
+                resolved = backup_path.resolve()
+                if not resolved.is_relative_to(bm.backup_dir.resolve()):
+                    message = "Invalid backup path"
                 else:
-                    bm.create()
-                    result = config_io.write(restored)
-                    message = f"Restored from {backup_path.name}." if not isinstance(result, Exception) else f"Restore failed: {result}"
+                    restored = bm.restore(backup_path)
+                    if isinstance(restored, Exception):
+                        message = f"Restore failed: {restored}"
+                    else:
+                        bm.create()
+                        result = config_io.write(restored)
+                        message = f"Restored from {backup_path.name}." if not isinstance(result, Exception) else f"Restore failed: {result}"
 
             elif action == "delete" and backup_path_str:
                 from pathlib import Path
                 backup_path = Path(backup_path_str)
-                try:
-                    backup_path.unlink()
-                    message = f"Deleted {backup_path.name}."
-                except OSError as e:
-                    message = f"Delete failed: {e}"
+                resolved = backup_path.resolve()
+                if not resolved.is_relative_to(bm.backup_dir.resolve()):
+                    message = "Invalid backup path"
+                else:
+                    try:
+                        backup_path.unlink()
+                        message = f"Deleted {backup_path.name}."
+                    except OSError as e:
+                        message = f"Delete failed: {e}"
 
         backup_list = bm.list()
         return render_template("backups.html", backups=backup_list, message=message)
@@ -384,8 +407,9 @@ def register(app: Flask) -> None:
     def raw_json():
         """Read-only syntax-highlighted JSON display."""
         config_data, _ = _read_config()
-        config_json = json.dumps(config_data, indent=2) if config_data else ""
-        return render_template("raw_json.html", config_data=config_data, config_json=config_json)
+        safe_data = _redact_secrets(config_data) if config_data else {}
+        config_json = json.dumps(safe_data, indent=2)
+        return render_template("raw_json.html", config_data=safe_data, config_json=config_json)
 
     @app.route("/raw_json/download")
     def download_config():
