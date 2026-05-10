@@ -1,11 +1,66 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Validation</title>
-</head>
-<body>
-    <h1>Validation</h1>
-    <div class="validation-results"></div>
-</body>
-</html>
+{% extends "base.html" %}
+
+{% block title %}Validation — opencode-profile-manager{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel-header">Configuration Validation</div>
+
+  <div style="margin-bottom:1rem">
+    <span class="badge badge-{{ 'pass' if all_passed else 'fail' }}">
+      {{ 'ALL PASSED' if all_passed else 'ISSUES FOUND' }}
+    </span>
+    <span style="margin-left:0.75rem;color:var(--text-muted);font-size:0.8rem">
+      {{ results|length }} rule{% if results|length != 1 %}s{% endif %} checked
+    </span>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Severity</th>
+        <th>Message</th>
+        <th>Detail</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for result in results %}
+      <tr>
+        <td>
+          {% if result.level == 'error' %}
+          <span class="badge badge-fail">Error</span>
+          {% elif result.level == 'warning' %}
+          <span class="badge badge-warn">Warning</span>
+          {% else %}
+          <span class="badge badge-info">Info</span>
+          {% endif %}
+        </td>
+        <td>{{ result.message }}</td>
+        <td>
+          {% if result.detail %}
+          <code>{{ result.detail }}</code>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      {% if not results %}
+      <tr>
+        <td colspan="3" style="text-align:center;color:var(--text-muted)">
+          No validation results available.
+        </td>
+      </tr>
+      {% endif %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <div class="panel-header">Run Validation</div>
+  <form hx-get="/validation"
+        hx-target="closest .panel"
+        hx-swap="outerHTML"
+        style="display:inline">
+    <button type="submit" class="btn btn-primary">Re-run Validation</button>
+  </form>
+</div>
+{% endblock %}

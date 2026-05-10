@@ -1,0 +1,21 @@
+{% for model in models %}
+<tr>
+  <td><code>{{ model.id }}</code></td>
+  <td>{{ model.provider }}</td>
+  <td>
+    <span class="badge badge-{{ model.cost_tier.replace('_', '-') }}">
+      {{ model.cost_tier.replace('_', ' ').title() }}
+    </span>
+  </td>
+  <td>
+    {% if model.is_custom %}
+    <form hx-delete="/partials/model_catalog/{{ model.id }}"
+          hx-target="closest tr"
+          hx-swap="delete"
+          style="display:inline">
+      <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+    </form>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}

@@ -1,10 +1,106 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Models</title>
-</head>
-<body>
-    <h1>Models</h1>
-</body>
-</html>
+{% extends "base.html" %}
+
+{% block title %}Models — opencode-profile-manager{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel-header">Model Catalog</div>
+
+  <div class="filter-bar">
+    <input
+      type="text"
+      id="model-filter"
+      class="form-input"
+      placeholder="Filter models..."
+      hx-get="/partials/model_catalog"
+      hx-target="#model-table-body"
+      hx-trigger="keyup delay:300ms"
+      hx-include="[name='provider-filter'], [name='tier-filter']"
+    />
+    <select name="provider-filter" class="form-select" style="max-width:180px"
+      hx-get="/partials/model_catalog"
+      hx-target="#model-table-body"
+      hx-trigger="change"
+      hx-include="[name='model-filter'], [name='tier-filter']">
+      <option value="">All Providers</option>
+      <option value="OpenCode Go">OpenCode Go</option>
+      <option value="OpenAI">OpenAI</option>
+      <option value="Anthropic">Anthropic</option>
+      <option value="Google">Google</option>
+    </select>
+    <select name="tier-filter" class="form-select" style="max-width:160px"
+      hx-get="/partials/model_catalog"
+      hx-target="#model-table-body"
+      hx-trigger="change"
+      hx-include="[name='model-filter'], [name='provider-filter']">
+      <option value="">All Tiers</option>
+      <option value="cheap">Cheap</option>
+      <option value="medium">Medium</option>
+      <option value="expensive">Expensive</option>
+      <option value="very_expensive">Very Expensive</option>
+    </select>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Model ID</th>
+        <th>Provider</th>
+        <th>Cost Tier</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="model-table-body">
+      {% for model in models %}
+      <tr>
+        <td><code>{{ model.id }}</code></td>
+        <td>{{ model.provider }}</td>
+        <td>
+          <span class="badge badge-{{ model.cost_tier.replace('_', '-') }}">
+            {{ model.cost_tier.replace('_', ' ').title() }}
+          </span>
+        </td>
+        <td>
+          {% if model.is_custom %}
+          <form hx-delete="/partials/model_catalog/{{ model.id }}"
+                hx-target="closest tr"
+                hx-swap="delete"
+                style="display:inline">
+            <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <div class="panel-header">Add Custom Model</div>
+  <form hx-post="/partials/model_catalog"
+        hx-target="#model-table-body"
+        hx-swap="beforeend"
+        class="filter-bar"
+        style="flex-wrap:wrap">
+    <input name="model_id" class="form-input" placeholder="model/id" required style="max-width:200px" />
+    <select name="provider" class="form-select" style="max-width:160px" required>
+      <option value="">Provider</option>
+      <option value="Custom">Custom</option>
+      <option value="OpenCode Go">OpenCode Go</option>
+      <option value="OpenAI">OpenAI</option>
+      <option value="Anthropic">Anthropic</option>
+      <option value="Google">Google</option>
+      <option value="Other">Other</option>
+    </select>
+    <select name="cost_tier" class="form-select" style="max-width:160px" required>
+      <option value="">Tier</option>
+      <option value="cheap">Cheap</option>
+      <option value="medium">Medium</option>
+      <option value="expensive">Expensive</option>
+      <option value="very_expensive">Very Expensive</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Add Model</button>
+  </form>
+</div>
+{% endblock %}
