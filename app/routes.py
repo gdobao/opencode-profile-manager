@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import cast
 
 from flask import Flask, Response, g, redirect, render_template, request
 
@@ -26,10 +27,10 @@ def register(app: Flask) -> None:
     """Register all route blueprints on the Flask app."""
 
     def _config_io() -> ConfigIO:
-        return app.config.get("CONFIG_IO")
+        return cast(ConfigIO, app.config.get("CONFIG_IO"))
 
     def _path_manager() -> ConfigPathManager:
-        return app.config.get("CONFIG_PATH_MANAGER")
+        return cast(ConfigPathManager, app.config.get("CONFIG_PATH_MANAGER"))
 
     def _read_config() -> tuple[dict | None, ParseError | None]:
         result = _config_io().read()

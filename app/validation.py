@@ -30,7 +30,7 @@ class ValidationEngine:
             self._check_file_refs,
         ]
 
-    def validate(self, config: dict | list) -> list[ValidationResult]:
+    def validate(self, config: Any) -> list[ValidationResult]:
         if isinstance(config, list):
             # Config is a list of profiles — just validate structure
             return [ValidationResult("info", "Profiles file", "Valid JSON array")]
