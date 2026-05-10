@@ -1,0 +1,61 @@
+<!doctype html>
+{% extends "base.html" %}
+
+{% block title %}MCP Servers — opencode-profile-manager{% endblock %}
+
+{% block content %}
+<h1 class="page-title">MCP Servers</h1>
+
+<div class="panel">
+  <div class="panel-header">Configured MCP Servers ({{ mcps|length }})</div>
+
+  {% if mcps %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Transport</th>
+        <th>Command</th>
+        <th>Args</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for name, mcp in mcps.items() %}
+      <tr>
+        <td><strong class="mcp-name">{{ name }}</strong></td>
+        <td>
+          <span class="badge badge-info">{{ mcp.transport }}</span>
+        </td>
+        <td><code class="mcp-code">{{ mcp.command }}</code></td>
+        <td>
+          {% if mcp.args %}
+          <code class="mcp-code">{{ mcp.args|join(' ') }}</code>
+          {% else %}
+          <span class="text-muted">—</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="alert alert-info">No MCP servers configured.</div>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div class="panel-header">What are MCP Servers?</div>
+  <p style="color: var(--text-secondary); font-size: 0.875rem;">
+    MCP (Model Context Protocol) servers extend the AI assistant's capabilities by providing
+    access to external tools and data sources. Each server exposes a set of resources and
+    tools that the AI can use during conversations.
+  </p>
+</div>
+
+<style>
+.mcp-name { color: var(--text-primary); }
+.mcp-code { font-family: 'SF Mono', monospace; font-size: 0.8rem; color: var(--text-secondary); }
+.text-muted { color: var(--text-muted); }
+</style>
+
+{% endblock %}

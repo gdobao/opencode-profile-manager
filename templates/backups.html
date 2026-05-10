@@ -1,0 +1,69 @@
+<!doctype html>
+{% extends "base.html" %}
+
+{% block title %}Backups — opencode-profile-manager{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Backups</h1>
+
+{# Create backup #}
+<div class="panel">
+  <div class="panel-header">Actions</div>
+  <form method="POST" action="{{ url_for('create_backup') }}">
+    <button type="submit" class="btn btn-primary">Create Backup</button>
+  </form>
+</div>
+
+{# Backup list #}
+<div class="panel">
+  <div class="panel-header">Available Backups ({{ backups|length }})</div>
+
+  {% if backups %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Filename</th>
+        <th>Timestamp</th>
+        <th>Age</th>
+        <th>Size</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for backup in backups %}
+      <tr>
+        <td><code class="backup-filename">{{ backup.filename }}</code></td>
+        <td>{{ backup.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td>{{ "%.1f"|format(backup.age_hours) }} hours ago</td>
+        <td>{{ (backup.size_bytes / 1024)|round(1) }} KB</td>
+        <td>
+          <div class="action-buttons">
+            <form method="GET" action="{{ url_for('view_backup', backup_path=backup.filename) }}" style="display: inline;">
+              <button type="submit" class="btn btn-secondary" style="padding: 0.3rem 0.75rem; font-size: 0.8rem;">View</button>
+            </form>
+            <form method="POST" action="{{ url_for('restore_backup') }}" style="display: inline;" onsubmit="return confirm('Restore this backup? Current config will be replaced.');">
+              <input type="hidden" name="backup_path" value="{{ backup.filename }}">
+              <button type="submit" class="btn btn-primary" style="padding: 0.3rem 0.75rem; font-size: 0.8rem;">Restore</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {# Rotation info #}
+  <div style="margin-top: 1rem; font-size: 0.8rem; color: var(--text-muted);">
+    Rotating at 50 backups. {{ backups|length }} backup{{ backups|length != 1 and 's' or '' }} currently stored.
+  </div>
+  {% else %}
+  <div class="alert alert-info">No backups yet. Create one to enable restore.</div>
+  {% endif %}
+</div>
+
+<style>
+.backup-filename { font-family: 'SF Mono', monospace; font-size: 0.8rem; color: var(--text-primary); }
+.action-buttons { display: flex; gap: 0.5rem; }
+</style>
+
+{% endblock %}

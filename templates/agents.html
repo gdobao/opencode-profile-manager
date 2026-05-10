@@ -1,0 +1,147 @@
+<!doctype html>
+{% extends "base.html" %}
+
+{% block title %}Agents — opencode-profile-manager{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Agents</h1>
+
+{# Filter bar #}
+<div class="filter-bar">
+  <input type="text" id="agent-filter" class="form-input" placeholder="Filter agents..." hx-on:keyup="filterAgents(this.value)">
+  <select id="type-filter" class="form-select" style="max-width: 160px;" hx-on:change="filterAgents(document.getElementById('agent-filter').value)">
+    <option value="">All types</option>
+    <option value="primary">Primary</option>
+    <option value="subagent">Subagent</option>
+  </select>
+  <select id="model-filter" class="form-select" style="max-width: 160px;" hx-on:change="filterAgents(document.getElementById('agent-filter').value)">
+    <option value="">All models</option>
+    <option value="no-model">No model assigned</option>
+    <option value="sdd">sdd-*</option>
+    <option value="gpt">gpt-*</option>
+    <option value="claude">claude-*</option>
+  </select>
+</div>
+
+{# Agent table #}
+{% if config_data and config_data.agents %}
+<div class="panel">
+  <table class="data-table" id="agents-table">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Type</th>
+        <th>Model</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for agent in config_data.agents %}
+      <tr class="agent-row"
+          data-name="{{ agent.name }}"
+          data-type="{{ agent.type }}"
+          data-model="{{ agent.model }}">
+        <td>
+          <span class="agent-name-cell">{{ agent.name }}</span>
+        </td>
+        <td>
+          <span class="badge badge-{{ agent.type }}">{{ agent.type }}</span>
+        </td>
+        <td>
+          {% if agent.model %}
+            <code class="model-code">{{ agent.model }}</code>
+            {% set tier = get_cost_tier(agent.model) %}
+            {% if tier != 'unknown' %}
+              <span class="badge badge-{{ tier }}">{{ tier|title }}</span>
+            {% endif %}
+          {% else %}
+            <span class="badge badge-missing">No model</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="action-buttons">
+            {# Model change dropdown #}
+            <form method="POST" action="{{ url_for('update_agent_model') }}" style="display: inline;" hx-post="{{ url_for('update_agent_model') }}" hx-target="#agent-row-{{ loop.index0 }}" hx-swap="outerHTML">
+              <input type="hidden" name="agent_name" value="{{ agent.name }}">
+              <select name="new_model" class="form-select" style="width: auto; padding: 0.3rem 1.75rem 0.3rem 0.5rem; font-size: 0.8rem;">
+                <option value="">Choose model...</option>
+                {% for model in all_models %}
+                <option value="{{ model.id }}" {% if agent.model == model.id %}selected{% endif %}>
+                  {{ model.id }} ({{ model.provider }})
+                </option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-primary" style="padding: 0.3rem 0.75rem; font-size: 0.8rem;">Update</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="alert alert-info">No agents defined in configuration.</div>
+{% endif %}
+
+{# Staging indicator #}
+{% if staged_changes %}
+<div class="panel" style="border-color: var(--accent-orange);">
+  <div class="panel-header" style="color: var(--accent-orange);">Staged Changes</div>
+  <div class="staged-changes">
+    {% for change in staged_changes %}
+    <div class="staged-change-row">
+      <span class="staged-agent">{{ change.agent_name }}</span>
+      <span class="badge badge-expensive">{{ change.old_model }} → {{ change.new_model }}</span>
+    </div>
+    {% endfor %}
+    <div class="staged-actions" style="margin-top: 1rem;">
+      <form method="POST" action="{{ url_for('save_staged_changes') }}" style="display: inline;">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </form>
+      <form method="POST" action="{{ url_for('discard_staged_changes') }}" style="display: inline;">
+        <button type="submit" class="btn btn-secondary">Discard</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<style>
+.agent-name-cell { font-weight: 600; color: var(--text-primary); }
+.model-code { font-family: 'SF Mono', monospace; font-size: 0.8rem; color: var(--text-secondary); }
+.action-buttons { display: flex; gap: 0.5rem; align-items: center; }
+.staged-change-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.35rem 0; }
+.staged-agent { font-weight: 600; color: var(--text-primary); min-width: 120px; }
+.staged-actions { display: flex; gap: 0.5rem; }
+</style>
+
+{% block scripts %}
+<script>
+function filterAgents(searchTerm) {
+  const typeFilter = document.getElementById('type-filter').value;
+  const modelFilter = document.getElementById('model-filter').value;
+  const rows = document.querySelectorAll('.agent-row');
+
+  rows.forEach(row => {
+    const name = row.dataset.name.toLowerCase();
+    const type = row.dataset.type;
+    const model = (row.dataset.model || '').toLowerCase();
+    const search = searchTerm.toLowerCase();
+
+    const matchName = !search || name.includes(search);
+    const matchType = !typeFilter || type === typeFilter;
+    const matchModel = !modelFilter || (
+      modelFilter === 'no-model' ? !row.dataset.model ||
+      modelFilter === 'sdd' ? name.startsWith('sdd') :
+      modelFilter === 'gpt' ? model.includes('gpt') :
+      modelFilter === 'claude' ? model.includes('claude') : true
+    );
+
+    row.style.display = (matchName && matchType && matchModel) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}
+
+{% endblock %}

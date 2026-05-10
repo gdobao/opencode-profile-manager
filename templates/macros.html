@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+{# Macro library for templates #}
+
+{% macro model_badge(model_id) -%}
+{% set tier = get_cost_tier(model_id) %}
+{% if tier != 'unknown' %}
+<span class="badge badge-{{ tier }}">{{ tier|title }}</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro agent_row(agent, loop_index, all_models) %}
+<tr class="agent-row"
+    id="agent-row-{{ loop_index }}"
+    data-name="{{ agent.name }}"
+    data-type="{{ agent.type }}"
+    data-model="{{ agent.model }}">
+  <td>
+    <span class="agent-name-cell">{{ agent.name }}</span>
+  </td>
+  <td>
+    <span class="badge badge-{{ agent.type }}">{{ agent.type }}</span>
+  </td>
+  <td>
+    {% if agent.model %}
+      <code class="model-code">{{ agent.model }}</code>
+      {{ model_badge(agent.model) }}
+    {% else %}
+      <span class="badge badge-missing">No model</span>
+    {% endif %}
+  </td>
+  <td>
+    <form method="POST" action="{{ url_for('update_agent_model') }}" style="display: inline;"
+          hx-post="{{ url_for('update_agent_model') }}"
+          hx-target="#agent-row-{{ loop_index }}"
+          hx-swap="outerHTML">
+      <input type="hidden" name="agent_name" value="{{ agent.name }}">
+      <select name="new_model" class="form-select" style="width: auto; padding: 0.3rem 1.75rem 0.3rem 0.5rem; font-size: 0.8rem;">
+        <option value="">Choose model...</option>
+        {% for model in all_models %}
+        <option value="{{ model.id }}" {% if agent.model == model.id %}selected{% endif %}>
+          {{ model.id }} ({{ model.provider }})
+        </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary" style="padding: 0.3rem 0.75rem; font-size: 0.8rem;">Update</button>
+    </form>
+  </td>
+</tr>
+{% endmacro %}

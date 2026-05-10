@@ -1,0 +1,107 @@
+<!doctype html>
+{% extends "base.html" %}
+
+{% block title %}Models — opencode-profile-manager{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Model Catalog</h1>
+
+{# Add custom model #}
+<div class="panel">
+  <div class="panel-header">Add Custom Model</div>
+  <form method="POST" action="{{ url_for('add_custom_model') }}" style="display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap;">
+    <div class="form-group" style="margin-bottom: 0;">
+      <label class="form-label" for="custom-model-id">Model ID</label>
+      <input type="text" id="custom-model-id" name="model_id" class="form-input" placeholder="provider/model-name" required style="width: 220px;">
+    </div>
+    <div class="form-group" style="margin-bottom: 0;">
+      <label class="form-label" for="custom-provider">Provider</label>
+      <input type="text" id="custom-provider" name="provider" class="form-input" placeholder="Provider Name" required style="width: 150px;">
+    </div>
+    <div class="form-group" style="margin-bottom: 0;">
+      <label class="form-label" for="custom-tier">Cost Tier</label>
+      <select id="custom-tier" name="cost_tier" class="form-select" style="width: 140px;">
+        <option value="cheap">Cheap</option>
+        <option value="medium">Medium</option>
+        <option value="expensive">Expensive</option>
+        <option value="very_expensive">Very Expensive</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Add Model</button>
+  </form>
+</div>
+
+{# Model catalog by provider #}
+{% for provider, models in models_by_provider.items() %}
+<div class="panel">
+  <div class="panel-header">{{ provider }} ({{ models|length }} models)</div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Model ID</th>
+        <th>Cost Tier</th>
+        <th>Type</th>
+        {% if provider == 'Custom' %}
+        <th>Actions</th>
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for model in models %}
+      <tr>
+        <td><code class="model-id-code">{{ model.id }}</code></td>
+        <td>
+          <span class="badge badge-{{ model.cost_tier }}">{{ model.cost_tier|replace('_', ' ')|title }}</span>
+        </td>
+        <td>
+          {% if model.is_custom %}
+            <span class="badge badge-info">Custom</span>
+          {% else %}
+            <span class="badge badge-primary">Built-in</span>
+          {% endif %}
+        </td>
+        {% if model.is_custom %}
+        <td>
+          <form method="POST" action="{{ url_for('remove_custom_model') }}" style="display: inline;" onsubmit="return confirm('Remove {{ model.id }}?');">
+            <input type="hidden" name="model_id" value="{{ model.id }}">
+            <button type="submit" class="btn btn-danger" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;">Remove</button>
+          </form>
+        </td>
+        {% else %}
+        <td>—</td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endfor %}
+
+{# Model count summary #}
+<div class="panel">
+  <div class="panel-header">Summary</div>
+  <div class="model-summary">
+    <div class="summary-item">
+      <span class="summary-value">{{ total_models }}</span>
+      <span class="summary-label">Total Models</span>
+    </div>
+    <div class="summary-item">
+      <span class="summary-value">{{ custom_count }}</span>
+      <span class="summary-label">Custom</span>
+    </div>
+    <div class="summary-item">
+      <span class="summary-value">{{ builtin_count }}</span>
+      <span class="summary-label">Built-in</span>
+    </div>
+  </div>
+</div>
+
+<style>
+.model-id-code { font-family: 'SF Mono', monospace; font-size: 0.8rem; color: var(--text-primary); }
+.model-summary { display: flex; gap: 2rem; }
+.summary-item { text-align: center; }
+.summary-value { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); display: block; }
+.summary-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; }
+</style>
+
+{% endblock %}

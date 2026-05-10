@@ -1,0 +1,96 @@
+<!doctype html>
+{% extends "base.html" %}
+
+{% block title %}Validation Results — opencode-profile-manager{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Validation Results</h1>
+
+{# Run validation #}
+<div class="panel">
+  <div class="panel-header">Validation</div>
+  <form method="POST" action="{{ url_for('run_validation') }}">
+    <button type="submit" class="btn btn-primary">Run Validation</button>
+  </form>
+</div>
+
+{# Results #}
+{% if results %}
+<div class="panel">
+  <div class="panel-header">
+    Results — {{ results|length }} issue{{ results|length != 1 and 's' or '' }}
+  </div>
+
+  {# Group by level #}
+  {% set error_results = results|selectattr('level', 'equalto', 'error')|list %}
+  {% set warning_results = results|selectattr('level', 'equalto', 'warning')|list %}
+  {% set info_results = results|selectattr('level', 'equalto', 'info')|list %}
+
+  {% if error_results %}
+  <div class="results-group">
+    <div class="results-group-header">
+      <span class="badge badge-fail">{{ error_results|length }} Error{{ error_results|length != 1 and 's' or '' }}</span>
+    </div>
+    <table class="data-table">
+      <tbody>
+        {% for result in error_results %}
+        <tr>
+          <td><span class="badge badge-fail">ERROR</span></td>
+          <td><strong>{{ result.message }}</strong></td>
+          <td><code class="detail-code">{{ result.detail }}</code></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if warning_results %}
+  <div class="results-group">
+    <div class="results-group-header">
+      <span class="badge badge-warn">{{ warning_results|length }} Warning{{ warning_results|length != 1 and 's' or '' }}</span>
+    </div>
+    <table class="data-table">
+      <tbody>
+        {% for result in warning_results %}
+        <tr>
+          <td><span class="badge badge-warn">WARN</span></td>
+          <td>{{ result.message }}</td>
+          <td><code class="detail-code">{{ result.detail }}</code></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if info_results %}
+  <div class="results-group">
+    <div class="results-group-header">
+      <span class="badge badge-info">{{ info_results|length }} Info</span>
+    </div>
+    <table class="data-table">
+      <tbody>
+        {% for result in info_results %}
+        <tr>
+          <td><span class="badge badge-info">INFO</span></td>
+          <td>{{ result.message }}</td>
+          <td><code class="detail-code">{{ result.detail }}</code></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% else %}
+<div class="alert alert-info">No validation results. Click "Run Validation" to check the configuration.</div>
+{% endif %}
+
+<style>
+.results-group { margin-bottom: 1.25rem; }
+.results-group-header { margin-bottom: 0.5rem; }
+.detail-code { font-family: 'SF Mono', monospace; font-size: 0.75rem; color: var(--text-muted); }
+</style>
+
+{% endblock %}

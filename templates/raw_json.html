@@ -1,0 +1,45 @@
+<!doctype html>
+{% extends "base.html" %}
+
+{% block title %}Raw JSON — opencode-profile-manager{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Raw Configuration JSON</h1>
+
+<div class="panel">
+  <div class="panel-header">Current Configuration</div>
+  {% if config_data %}
+  <pre class="code-block">{{ config_json }}</pre>
+  {% else %}
+  <div class="alert alert-error">No configuration loaded.</div>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <div class="panel-header">Actions</div>
+  <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+    <a href="{{ url_for('raw_json') }}" class="btn btn-secondary">Refresh</a>
+    <form method="GET" action="{{ url_for('download_config') }}" style="display: inline;">
+      <button type="submit" class="btn btn-secondary">Download JSON</button>
+    </form>
+  </div>
+</div>
+
+<style>
+.code-block {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-size: 0.8rem;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1rem;
+  overflow-x: auto;
+  white-space: pre;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  max-height: 600px;
+  overflow-y: auto;
+}
+</style>
+
+{% endblock %}
