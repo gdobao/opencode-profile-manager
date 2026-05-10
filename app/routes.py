@@ -4,7 +4,7 @@ import io
 import json
 from pathlib import Path
 
-from flask import Flask, Response, jsonify, make_response, redirect, render_template, request
+from flask import Flask, Response, g, jsonify, make_response, redirect, render_template, request
 
 from app.backups import BackupManager
 from app.config_io import ConfigIO, ConfigPathManager, ParseError
@@ -77,7 +77,7 @@ def register(app: Flask) -> None:
         catalog = _catalog()
         all_models = catalog.all_models()
 
-        staged = app.config.get("staged_agent_changes", [])
+        staged = g.get("staged_agent_changes", [])
 
         return render_template(
             "agents.html",
@@ -99,7 +99,7 @@ def register(app: Flask) -> None:
         if not config_data:
             return "No config", 400
 
-        staged = app.config.get("staged_agent_changes", [])
+        staged = g.get("staged_agent_changes", [])
         staged = [s for s in staged if s["agent_name"] != agent_name]
 
         old_model = None
@@ -109,14 +109,14 @@ def register(app: Flask) -> None:
                 break
 
         staged.append({"agent_name": agent_name, "old_model": old_model, "new_model": new_model})
-        app.config["staged_agent_changes"] = staged
+        g.staged_agent_changes = staged
 
         return render_template("partials/agent_row.html", agent_name=agent_name, agent={"name": agent_name, "type": "subagent", "model": new_model}, all_models=_catalog().all_models(), loop=type("Loop", (), {"index0": 0})())
 
     @app.route("/agents/save-staged", methods=["POST"])
     def save_staged_changes():
         """Apply all staged agent model changes and save to config."""
-        staged = app.config.pop("staged_agent_changes", [])
+        staged = g.pop("staged_agent_changes", [])
         if not staged:
             return redirect("/agents")
 
@@ -135,7 +135,7 @@ def register(app: Flask) -> None:
         bm.rotate(50)
 
         write_result = _config_io().write(config_data)
-        if hasattr(write_result, "message"):
+        if isinstance(write_result, Exception):
             return f"Write error: {write_result.message}", 500
 
         return redirect("/agents")
@@ -143,13 +143,13 @@ def register(app: Flask) -> None:
     @app.route("/agents/discard-staged", methods=["POST"])
     def discard_staged_changes():
         """Discard all staged agent model changes."""
-        app.config.pop("staged_agent_changes", [])
+        g.pop("staged_agent_changes", None)
         return redirect("/agents")
 
     # -------------------------------------------------------------------------
     # Profiles
     # -------------------------------------------------------------------------
-    @app.route("/profiles")
+    @app.route("/profiles", methods=["GET", "POST"])
     def profiles():
         """Profile list with apply, create, duplicate, delete, export, import."""
         config_data, _ = _read_config()
@@ -293,7 +293,8 @@ def register(app: Flask) -> None:
     def validation():
         """Validation results with error/warning/info grouping."""
         results = app.config.get("validation_results", [])
-        return render_template("validation.html", results=results)
+        all_passed = all(r.level != "error" for r in results)
+        return render_template("validation.html", results=results, all_passed=all_passed)
 
     @app.route("/validation/run", methods=["POST"])
     def run_validation():
@@ -313,7 +314,7 @@ def register(app: Flask) -> None:
     # -------------------------------------------------------------------------
     # Backups
     # -------------------------------------------------------------------------
-    @app.route("/backups")
+    @app.route("/backups", methods=["GET", "POST"])
     def backups():
         """Backup listing, restore with confirmation, rotation status."""
         config_io = _config_io()
@@ -350,9 +351,13 @@ def register(app: Flask) -> None:
     @app.route("/backups/view/<backup_path>")
     def view_backup(backup_path: str):
         """View the contents of a backup file."""
+        from flask import abort
         config_io = _config_io()
         backup_dir = config_io.backup_path()
         path = backup_dir / backup_path
+        resolved = path.resolve()
+        if not resolved.is_relative_to(backup_dir.resolve()):
+            abort(400)
         if not path.exists():
             return "Backup not found", 404
         try:
@@ -418,17 +423,16 @@ def register(app: Flask) -> None:
         config_io = _config_io()
         original = config_io.read()
         if isinstance(original, dict):
-            modified_raw = request.args.get("modified")
-            if modified_raw:
+            modified_raw = request.args.get("modified", "")
+            if modified_raw and len(modified_raw) <= 10000:
                 try:
                     modified = json.loads(modified_raw)
                 except Exception:
                     modified = original
             else:
                 modified = original
-            if hasattr(generate_diff, "__call__"):
-                diff = generate_diff(original, modified)
-                return render_template("partials/diff.html", entries=diff.entries if hasattr(diff, "entries") else [])
+            diff = generate_diff(original, modified)
+            return render_template("partials/diff.html", entries=diff.entries)
         return ""
 
 

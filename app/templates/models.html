@@ -51,18 +51,18 @@
       </tr>
     </thead>
     <tbody id="model-table-body">
-      {% for model in models %}
+      {% for provider, provider_models in models_by_provider.items() %}
       <tr>
-        <td><code>{{ model.id }}</code></td>
-        <td>{{ model.provider }}</td>
+        <td><code>{{ provider_models[0].id }}</code></td>
+        <td>{{ provider }}</td>
         <td>
-          <span class="badge badge-{{ model.cost_tier.replace('_', '-') }}">
-            {{ model.cost_tier.replace('_', ' ').title() }}
+          <span class="badge badge-{{ provider_models[0].cost_tier.replace('_', '-') }}">
+            {{ provider_models[0].cost_tier.replace('_', ' ').title() }}
           </span>
         </td>
         <td>
-          {% if model.is_custom %}
-          <form hx-delete="/partials/model_catalog/{{ model.id }}"
+          {% if provider_models[0].is_custom %}
+          <form hx-delete="/partials/model_catalog/{{ provider_models[0].id }}"
                 hx-target="closest tr"
                 hx-swap="delete"
                 style="display:inline">

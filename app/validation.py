@@ -27,6 +27,7 @@ class ValidationEngine:
             self._check_openai_usage,
             self._check_mcp_keys,
             self._check_security,
+            self._check_file_refs,
         ]
 
     def validate(self, config: dict | list) -> list[ValidationResult]:
@@ -93,28 +94,27 @@ class ValidationEngine:
     def _check_security(self, config: dict) -> list[ValidationResult]:
         """Check for exposed keys and mask them in details."""
         results = []
-        # Walk all string values looking for apiKey/key/secret patterns
-        def walk(obj: Any, path: str = "") -> None:
+        # Patterns that indicate a key holds a secret/value
+        secret_key_patterns = re.compile(r"(api[keyK]|key|secret|token|password|api_key)", re.I)
+
+        def walk(obj: Any, path: str = "", parent_key: str = "") -> None:
             if isinstance(obj, dict):
                 for k, v in obj.items():
                     new_path = f"{path}.{k}" if path else k
-                    walk(v, new_path)
+                    # Flag the VALUE if the key looks like it holds a secret
+                    if secret_key_patterns.search(k) and isinstance(v, str) and len(v) >= 8:
+                        results.append(
+                            ValidationResult(
+                                "warning",
+                                f"Potential secret in key named '{k}'",
+                                f"{new_path}: *** masked ***",
+                            )
+                        )
+                    walk(v, new_path, k)
             elif isinstance(obj, list):
                 for i, v in enumerate(obj):
-                    walk(v, f"{path}[{i}]")
-            elif isinstance(obj, str):
-                # Check if value looks like a secret
-                if re.search(r"(api[keyK]|secret|token|password)\s*[:=]\s*[\"']?[A-Za-z0-9_\-]{8,}", obj, re.I):
-                    # Don't include the actual secret in detail
-                    results.append(
-                        ValidationResult(
-                            "warning",
-                            f"Potential secret detected in {path}",
-                            f"{path}: *** masked ***",
-                        )
-                    )
-            # Skip {env:...} literals — never mask or expand
-            # Already handled above; {env:...} values don't look like secrets
+                    walk(v, f"{path}[{i}]", parent_key)
+            # Skip string-only checks; we only flag values under secret-named keys now
 
         walk(config)
         return results

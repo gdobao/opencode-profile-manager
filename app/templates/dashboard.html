@@ -1,11 +1,150 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Dashboard</title>
-</head>
-<body>
-    <h1>Dashboard</h1>
-    <p>opencode profile manager</p>
-</body>
-</html>
+<!doctype html>
+{% extends "base.html" %}
+
+{% block title %}Dashboard — opencode-profile-manager{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Dashboard</h1>
+
+{# Config file status #}
+<div class="panel">
+  <div class="panel-header">Configuration</div>
+  <div class="config-path-row">
+    <span class="config-path-label">Config file:</span>
+    <code class="config-path-value">{{ config_path }}</code>
+    {% if config_exists %}
+      <span class="badge badge-pass">Found</span>
+    {% else %}
+      <span class="badge badge-fail">Missing</span>
+    {% endif %}
+  </div>
+
+  {% if parse_error %}
+    <div class="alert alert-error" style="margin-top: 1rem;">
+      <strong>Parse Error:</strong> {{ parse_error.message }}
+      {% if parse_error.line %} at line {{ parse_error.line }}{% endif %}
+    </div>
+  {% elif config_data %}
+    {# Config summary stats #}
+    <div class="stats-grid" style="margin-top: 1rem;">
+      <div class="stat-card">
+        <div class="stat-value">{{ agent_count }}</div>
+        <div class="stat-label">Agents</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ mcp_count }}</div>
+        <div class="stat-label">MCP Servers</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ model_tier }}</div>
+        <div class="stat-label">Primary Model Tier</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ validation_warnings }}</div>
+        <div class="stat-label">Validation Warnings</div>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+{# Current config overview #}
+{% if config_data %}
+<div class="panel">
+  <div class="panel-header">Current Configuration</div>
+
+  <div class="config-section">
+    <div class="config-section-label">Primary Model</div>
+    <code class="model-value">{{ config_data.model }}</code>
+    {% set model_tier = get_cost_tier(config_data.model) %}
+    {% if model_tier != 'unknown' %}
+      <span class="badge badge-{{ model_tier }}">{{ model_tier|title }}</span>
+    {% endif %}
+  </div>
+
+  {% if config_data.small_model %}
+  <div class="config-section">
+    <div class="config-section-label">Small Model</div>
+    <code class="model-value">{{ config_data.small_model }}</code>
+    {% set small_tier = get_cost_tier(config_data.small_model) %}
+    {% if small_tier != 'unknown' %}
+      <span class="badge badge-{{ small_tier }}">{{ small_tier|title }}</span>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if config_data.agents %}
+  <div class="config-section">
+    <div class="config-section-label">Agents ({{ config_data.agents|length }})</div>
+    <div class="agents-summary">
+      {% for agent in config_data.agents[:5] %}
+      <div class="agent-summary-row">
+        <span class="agent-name">{{ agent.name }}</span>
+        <span class="badge badge-{{ agent.type }}">{{ agent.type }}</span>
+        <code class="agent-model">{{ agent.model }}</code>
+      </div>
+      {% endfor %}
+      {% if config_data.agents|length > 5 %}
+      <div class="agent-summary-more">+ {{ config_data.agents|length - 5 }} more</div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if config_data.mcpServers %}
+  <div class="config-section">
+    <div class="config-section-label">MCP Servers ({{ config_data.mcpServers|length }})</div>
+    <div class="mcp-summary">
+      {% for name, mcp in config_data.mcpServers.items() %}
+      <span class="mcp-name">{{ name }}</span>{% if not loop.last %}, {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{# Quick links #}
+<div class="panel">
+  <div class="panel-header">Quick Actions</div>
+  <div class="quick-actions">
+    <a href="{{ url_for('agents') }}" class="btn btn-primary">Manage Agents</a>
+    <a href="{{ url_for('profiles') }}" class="btn btn-primary">Apply Profile</a>
+    <a href="{{ url_for('models') }}" class="btn btn-secondary">Model Catalog</a>
+    <a href="{{ url_for('validation') }}" class="btn btn-secondary">Run Validation</a>
+    <a href="{{ url_for('backups') }}" class="btn btn-secondary">View Backups</a>
+    <a href="{{ url_for('raw_json') }}" class="btn btn-secondary">View Raw JSON</a>
+  </div>
+</div>
+
+{# Warnings panel #}
+{% if warnings %}
+<div class="panel">
+  <div class="panel-header">Warnings</div>
+  {% for warning in warnings %}
+  <div class="alert alert-warning">{{ warning }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<style>
+.config-path-row { display: flex; align-items: center; gap: 0.5rem; }
+.config-path-label { font-size: 0.75rem; color: var(--text-muted); }
+.config-path-value { font-family: 'SF Mono', monospace; font-size: 0.8rem; color: var(--text-secondary); }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.stat-card { background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 4px; padding: 0.75rem 1rem; text-align: center; }
+.stat-value { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); }
+.stat-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.25rem; }
+.config-section { margin-bottom: 1rem; }
+.config-section-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.35rem; }
+.model-value { font-family: 'SF Mono', monospace; font-size: 0.875rem; color: var(--text-primary); }
+.config-section .badge { margin-left: 0.5rem; vertical-align: middle; }
+.agents-summary { display: flex; flex-direction: column; gap: 0.35rem; }
+.agent-summary-row { display: flex; align-items: center; gap: 0.5rem; }
+.agent-name { font-weight: 600; color: var(--text-primary); min-width: 120px; }
+.agent-model { font-family: 'SF Mono', monospace; font-size: 0.75rem; color: var(--text-secondary); }
+.agent-summary-more { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; }
+.mcp-summary { font-size: 0.875rem; color: var(--text-secondary); }
+.mcp-name { font-family: 'SF Mono', monospace; }
+.quick-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+</style>
+{% endblock %}

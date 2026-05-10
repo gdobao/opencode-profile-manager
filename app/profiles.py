@@ -62,13 +62,17 @@ class ProfileManager:
             self._predefined = []
 
     def _load_custom(self) -> None:
-        path = self._app_dir / self.CUSTOM_PROFILES_FILE
+        path = self.custom_profiles_path
         if not path.exists():
             self._custom = []
             return
         try:
             text = path.read_text(encoding="utf-8")
-            self._custom = json.loads(text)
+            data = json.loads(text)
+            if not isinstance(data, list):
+                self._custom = []
+                return
+            self._custom = data
         except (json.JSONDecodeError, OSError):
             self._custom = []
 

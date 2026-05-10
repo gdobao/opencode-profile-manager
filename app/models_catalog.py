@@ -42,9 +42,7 @@ BUILTIN_MODELS: list[dict] = [
     {"id": "openai/o4-mini", "provider": "OpenAI", "cost_tier": MEDIUM},
     # Anthropic models (for completeness)
     {"id": "anthropic/claude-3-5-haiku-20241022", "provider": "Anthropic", "cost_tier": CHEAP},
-    {"id": "anthropic/claude-sonnet-4-20250514", "provider": "Anthropic", "cost_tier": EXPENSIVE},
     {"id": "anthropic/claude-opus-4-20250514", "provider": "Anthropic", "cost_tier": VERY_EXPENSIVE},
-    {"id": "anthropic/claude-sonnet-4-20250514", "provider": "Anthropic", "cost_tier": EXPENSIVE},
     # Google models
     {"id": "google/gemini-2.0-flash", "provider": "Google", "cost_tier": CHEAP},
     {"id": "google/gemini-2.5-pro", "provider": "Google", "cost_tier": EXPENSIVE},
@@ -96,7 +94,7 @@ class ModelCatalog:
     CATALOG_FILENAME = "catalog.json"
 
     def __init__(self, catalog_dir: Path | None = None) -> None:
-        self._catalog_dir = catalog_dir or Path(__file__).parent.parent.parent
+        self._catalog_dir = catalog_dir or Path(__file__).parent.parent
         self._custom: dict[str, ModelEntry] = {}
         self._load_custom()
 

@@ -1,10 +1,187 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Profiles</title>
-</head>
-<body>
-    <h1>Profiles</h1>
-</body>
-</html>
+<!doctype html>
+{% extends "base.html" %}
+
+{% block title %}Profiles — opencode-profile-manager{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Profiles</h1>
+
+{# Apply predefined profile #}
+<div class="panel">
+  <div class="panel-header">Apply Predefined Profile</div>
+  <div class="profile-cards">
+    {% for profile in predefined_profiles %}
+    <div class="profile-card">
+      <div class="profile-card-header">
+        <span class="profile-name">{{ profile.name }}</span>
+        <span class="badge badge-info">{{ profile.model }}</span>
+      </div>
+      <p class="profile-description">{{ profile.description }}</p>
+      <div class="profile-models">
+        <div class="profile-model-row">
+          <span class="model-label">Primary:</span>
+          <code>{{ profile.model }}</code>
+          {% set tier = get_cost_tier(profile.model) %}
+          {% if tier != 'unknown' %}
+            <span class="badge badge-{{ tier }}">{{ tier|title }}</span>
+          {% endif %}
+        </div>
+        {% if profile.small_model %}
+        <div class="profile-model-row">
+          <span class="model-label">Small:</span>
+          <code>{{ profile.small_model }}</code>
+          {% set small_tier = get_cost_tier(profile.small_model) %}
+          {% if small_tier != 'unknown' %}
+            <span class="badge badge-{{ small_tier }}">{{ small_tier|title }}</span>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+      <form method="POST" action="{{ url_for('profiles') }}" style="margin-top: 0.75rem;">
+        <input type="hidden" name="action" value="apply">
+        <input type="hidden" name="profile_name" value="{{ profile.name }}">
+        <button type="submit" class="btn btn-primary">Apply Profile</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{# Current config #}
+<div class="panel">
+  <div class="panel-header">Current Configuration</div>
+  {% if config_data %}
+  <div class="current-config">
+    <div class="config-model-row">
+      <span class="config-label">Primary Model:</span>
+      <code>{{ config_data.model }}</code>
+    </div>
+    {% if config_data.small_model %}
+    <div class="config-model-row">
+      <span class="config-label">Small Model:</span>
+      <code>{{ config_data.small_model }}</code>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="alert alert-error">No configuration loaded.</div>
+  {% endif %}
+</div>
+
+{# Custom profiles #}
+<div class="panel">
+  <div class="panel-header">Custom Profiles</div>
+
+  {# Create new custom profile #}
+  <div class="create-profile-form">
+    <h3 class="section-title" style="margin-bottom: 0.75rem;">Create Custom Profile</h3>
+    <form method="POST" action="{{ url_for('profiles') }}">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <div class="form-group">
+          <label class="form-label" for="new-profile-name">Name</label>
+          <input type="text" id="new-profile-name" name="name" class="form-input" placeholder="my-profile" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-profile-model">Primary Model</label>
+          <select id="new-profile-model" name="model" class="form-select">
+            {% for model in all_models %}
+            <option value="{{ model.id }}">{{ model.id }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-profile-small">Small Model</label>
+          <select id="new-profile-small" name="small_model" class="form-select">
+            <option value="">None</option>
+            {% for model in all_models %}
+            <option value="{{ model.id }}">{{ model.id }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-profile-description">Description</label>
+          <input type="text" id="new-profile-description" name="description" class="form-input" placeholder="Profile description">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;">Create Profile</button>
+    </form>
+  </div>
+
+  {# List custom profiles #}
+  {% if custom_profiles %}
+  <div class="custom-profiles-list" style="margin-top: 1.5rem;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Model</th>
+          <th>Small Model</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for cp in custom_profiles %}
+        <tr>
+          <td><strong>{{ cp.name }}</strong></td>
+          <td><code>{{ cp.model }}</code></td>
+          <td><code>{{ cp.small_model or '—' }}</code></td>
+          <td>
+            <div class="action-buttons">
+              <form method="POST" action="{{ url_for('profiles') }}" style="display: inline;">
+                <input type="hidden" name="action" value="apply">
+                <input type="hidden" name="profile_name" value="{{ cp.name }}">
+                <button type="submit" class="btn btn-primary" style="padding: 0.3rem 0.75rem; font-size: 0.8rem;">Apply</button>
+              </form>
+              <form method="POST" action="{{ url_for('profiles') }}" style="display: inline;">
+                <input type="hidden" name="action" value="duplicate">
+                <input type="hidden" name="profile_name" value="{{ cp.name }}">
+                <button type="submit" class="btn btn-secondary" style="padding: 0.3rem 0.75rem; font-size: 0.8rem;">Duplicate</button>
+              </form>
+              <form method="POST" action="{{ url_for('profiles') }}" style="display: inline;" onsubmit="return confirm('Delete profile {{ cp.name }}?');">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="profile_name" value="{{ cp.name }}">
+                <button type="submit" class="btn btn-danger" style="padding: 0.3rem 0.75rem; font-size: 0.8rem;">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+{# Import/Export #}
+<div class="panel">
+  <div class="panel-header">Import / Export</div>
+  <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+    <form method="GET" action="{{ url_for('profiles') }}">
+      <button type="submit" class="btn btn-secondary">Export All Profiles</button>
+    </form>
+    <form method="POST" action="{{ url_for('profiles') }}" enctype="multipart/form-data" style="display: flex; gap: 0.5rem; align-items: center;">
+      <input type="hidden" name="action" value="import">
+      <input type="file" name="profile_file" accept=".json" required>
+      <button type="submit" class="btn btn-secondary">Import Profiles</button>
+    </form>
+  </div>
+</div>
+
+<style>
+.profile-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.profile-card { background: var(--bg-tertiary); border: 1px solid var(--border); border-radius: 6px; padding: 1rem; }
+.profile-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+.profile-name { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+.profile-description { font-size: 0.8rem; color: var(--text-secondary); margin: 0.5rem 0; }
+.profile-models { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.profile-model-row { display: flex; align-items: center; gap: 0.5rem; }
+.model-label { font-size: 0.7rem; color: var(--text-muted); min-width: 50px; }
+.profile-model-row code { font-family: 'SF Mono', monospace; font-size: 0.75rem; color: var(--text-secondary); }
+.current-config { display: flex; flex-direction: column; gap: 0.5rem; }
+.config-model-row { display: flex; align-items: center; gap: 0.75rem; }
+.config-label { font-size: 0.8rem; color: var(--text-muted); min-width: 100px; }
+.config-model-row code { font-family: 'SF Mono', monospace; font-size: 0.875rem; color: var(--text-primary); }
+.action-buttons { display: flex; gap: 0.5rem; }
+</style>
+
+{% endblock %}

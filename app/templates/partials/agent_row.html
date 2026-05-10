@@ -1,10 +1,43 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Agent Row</title>
-</head>
-<body>
-    <tr class="agent-row"></tr>
-</body>
-</html>
+{# HTMX partial: single agent row with model update #}
+{% from 'macros.html' import model_badge with context %}
+
+<tr class="agent-row"
+    id="agent-row-{{ loop.index0 }}"
+    data-name="{{ agent.name }}"
+    data-type="{{ agent.type }}"
+    data-model="{{ new_model or agent.model }}">
+  <td>
+    <span class="agent-name-cell">{{ agent.name }}</span>
+  </td>
+  <td>
+    <span class="badge badge-{{ agent.type }}">{{ agent.type }}</span>
+  </td>
+  <td>
+    {% if new_model or agent.model %}
+      <code class="model-code">{{ new_model or agent.model }}</code>
+      {% set tier = get_cost_tier(new_model or agent.model) %}
+      {% if tier != 'unknown' %}
+        <span class="badge badge-{{ tier }}">{{ tier|title }}</span>
+      {% endif %}
+    {% else %}
+      <span class="badge badge-missing">No model</span>
+    {% endif %}
+  </td>
+  <td>
+    <form method="POST" action="{{ url_for('update_agent_model') }}" style="display: inline;"
+          hx-post="{{ url_for('update_agent_model') }}"
+          hx-target="#agent-row-{{ loop.index0 }}"
+          hx-swap="outerHTML">
+      <input type="hidden" name="agent_name" value="{{ agent.name }}">
+      <select name="new_model" class="form-select" style="width: auto; padding: 0.3rem 1.75rem 0.3rem 0.5rem; font-size: 0.8rem;">
+        <option value="">Choose model...</option>
+        {% for model in all_models %}
+        <option value="{{ model.id }}" {% if (new_model or agent.model) == model.id %}selected{% endif %}>
+          {{ model.id }} ({{ model.provider }})
+        </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary" style="padding: 0.3rem 0.75rem; font-size: 0.8rem;">Update</button>
+    </form>
+  </td>
+</tr>

@@ -7,14 +7,14 @@ import os
 import shutil
 
 
-@dataclass
-class ParseError:
+class ParseError(Exception):
     """Represents a JSON parse failure."""
 
-    message: str
-    path: Path
-    line: int | None = None
-    column: int | None = None
+    def __init__(self, message: str, path: Path, line: int | None = None, column: int | None = None) -> None:
+        self.message = message
+        self.path = path
+        self.line = line
+        self.column = column
 
     def __str__(self) -> str:
         loc = ""
@@ -25,12 +25,12 @@ class ParseError:
         return f"ParseError{loc}: {self.message} ({self.path})"
 
 
-@dataclass
-class WriteError:
+class WriteError(Exception):
     """Represents a write failure."""
 
-    message: str
-    path: Path
+    def __init__(self, message: str, path: Path) -> None:
+        self.message = message
+        self.path = path
 
     def __str__(self) -> str:
         return f"WriteError: {self.message} ({self.path})"
