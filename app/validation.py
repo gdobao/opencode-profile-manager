@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Callable
 from dataclasses import dataclass
+from typing import Any
 
 
 @dataclass
@@ -125,7 +125,7 @@ class ValidationEngine:
         # Reference validation only — checks that paths referenced in config look reasonable
         refs = []
         if "mcpServers" in config:
-            for name, mcp in config["mcpServers"].items():
+            for _name, mcp in config["mcpServers"].items():
                 if "args" in mcp and isinstance(mcp["args"], list):
                     for arg in mcp["args"]:
                         if isinstance(arg, str) and ("/" in arg or "\\" in arg):

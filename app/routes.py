@@ -1,10 +1,9 @@
 """Routes for opencode-profile-manager."""
 
-import io
 import json
 from pathlib import Path
 
-from flask import Flask, Response, g, jsonify, make_response, redirect, render_template, request
+from flask import Flask, Response, g, redirect, render_template, request
 
 from app.backups import BackupManager
 from app.config_io import ConfigIO, ConfigPathManager, ParseError

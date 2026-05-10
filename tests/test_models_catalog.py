@@ -1,18 +1,15 @@
 """Tests for the Model Catalog."""
 
+
 import pytest
-import tempfile
-import shutil
-from pathlib import Path
 
 from app.models_catalog import (
+    CHEAP,
+    EXPENSIVE,
+    MEDIUM,
+    VERY_EXPENSIVE,
     ModelCatalog,
     ModelEntry,
-    BUILTIN_MODELS,
-    CHEAP,
-    MEDIUM,
-    EXPENSIVE,
-    VERY_EXPENSIVE,
     cost_badge_class,
     cost_badge_label,
 )
@@ -32,7 +29,7 @@ class TestModelCatalog:
         ids = [m.id for m in models]
         assert "opencode/gpt-4.1-mini" in ids
         assert "openai/gpt-4o" in ids
-        assert "anthropic/claude-sonnet-4-20250514" in ids
+        assert "anthropic/claude-opus-4-20250514" in ids
 
     def test_all_models_includes_cost_tier(self):
         catalog = ModelCatalog()

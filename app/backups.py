@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from app.config_io import ConfigIO, ConfigPathManager
+from app.config_io import ConfigIO
 
 
 @dataclass

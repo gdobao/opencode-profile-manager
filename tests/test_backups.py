@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from app.backups import BackupInfo, BackupManager
+from app.backups import BackupManager
 from app.config_io import ConfigIO, ConfigPathManager
 
 
@@ -104,7 +104,7 @@ def test_rotate_noop_when_under_limit(backup_manager):
     backup_dir = backup_manager.backup_dir
     backup_dir.mkdir(parents=True, exist_ok=True)
 
-    for i in range(30):
+    for _i in range(30):
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
         (backup_dir / f"opencode.json.backup_{ts}").write_text("{}", encoding="utf-8")
 

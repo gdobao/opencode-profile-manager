@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from pathlib import Path
 import json
-
+from dataclasses import dataclass
+from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Cost tiers
@@ -72,7 +71,7 @@ class ModelEntry:
         }
 
     @classmethod
-    def from_dict(cls, data: dict) -> "ModelEntry":
+    def from_dict(cls, data: dict) -> ModelEntry:
         return cls(
             id=data["id"],
             provider=data["provider"],

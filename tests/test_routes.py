@@ -1,6 +1,5 @@
 """Integration tests for all routes using Flask test client."""
 
-import json
 
 
 class TestDashboard:
@@ -194,13 +193,13 @@ class TestConfigLoading:
     def test_config_io_in_app_context(self, temp_config_dir):
         """ConfigIO should be accessible via app config."""
         from app import create_app
-        from app.config_io import ConfigPathManager, ConfigIO
+        from app.config_io import ConfigIO, ConfigPathManager
 
         path_manager = ConfigPathManager(override=temp_config_dir / "opencode.json")
         app = create_app(path_manager)
         app.config["TESTING"] = True
 
-        with app.test_client() as client:
+        with app.test_client() as _:
             # Verify config is loaded correctly
             config_io: ConfigIO = app.config["CONFIG_IO"]
             result = config_io.read()

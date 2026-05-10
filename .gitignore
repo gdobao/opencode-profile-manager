@@ -1,9 +1,39 @@
+# Python
 .venv/
 __pycache__/
 *.pyc
-.pytest_cache/
+*.pyo
+*.pyd
+.Python
 *.egg-info/
 .eggs/
 dist/
 build/
+
+# Testing
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+
+# Environment
+.env
+.env.*
+.flaskenv
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Flask
+instance/
+*.sqlite
+
+# OS
+.DS_Store
+Thumbs.db
+
+# uv
 uv.lock

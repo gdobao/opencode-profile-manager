@@ -1,0 +1,16 @@
+{% for entry in entries %}
+<div class="diff-row">
+  <span class="diff-path">{{ entry.path }}</span>
+  <span class="diff-badge diff-{{ entry.status }}">
+    {{ entry.status }}
+  </span>
+  <div class="diff-values">
+    {% if entry.old_value is not none %}
+    <span class="diff-old">{{ entry.old_value }}</span>
+    {% endif %}
+    {% if entry.new_value is not none %}
+    <span class="diff-new">{{ entry.new_value }}</span>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}

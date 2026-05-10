@@ -6,14 +6,14 @@ import json
 class TestSecretExposure:
     """Tests that API keys and secrets are never exposed in the UI."""
 
-    def test_apiKey_not_in_response_body(self, app_client):
+    def test_apiKey_not_in_response_body(self, app_client):  # noqa: N802
         """apiKey values should never appear in plain text in any route response."""
+        import shutil
+        import tempfile
+        from pathlib import Path
+
         from app import create_app
         from app.config_io import ConfigPathManager
-
-        import tempfile
-        import shutil
-        from pathlib import Path
 
         config_with_key = {
             "model": "openai/gpt-4o",
@@ -51,12 +51,12 @@ class TestSecretExposure:
 
     def test_key_field_not_in_response_body(self, app_client):
         """key fields should never appear in plain text in any route response."""
+        import shutil
+        import tempfile
+        from pathlib import Path
+
         from app import create_app
         from app.config_io import ConfigPathManager
-
-        import tempfile
-        import shutil
-        from pathlib import Path
 
         config_with_key = {
             "model": "openai/gpt-4o",
@@ -93,12 +93,12 @@ class TestSecretExposure:
 
     def test_secret_field_not_in_response_body(self, app_client):
         """secret fields should never appear in plain text in any route response."""
+        import shutil
+        import tempfile
+        from pathlib import Path
+
         from app import create_app
         from app.config_io import ConfigPathManager
-
-        import tempfile
-        import shutil
-        from pathlib import Path
 
         config_with_secret = {
             "model": "openai/gpt-4o",
@@ -145,12 +145,12 @@ class TestEnvExpansion:
         try:
             os.environ["OPENCODE_TEST_SECRET"] = test_value
 
+            import shutil
+            import tempfile
+            from pathlib import Path
+
             from app import create_app
             from app.config_io import ConfigPathManager
-
-            import tempfile
-            import shutil
-            from pathlib import Path
 
             config_with_env = {
                 "model": "openai/gpt-4o",
@@ -195,12 +195,12 @@ class TestPathSandboxing:
 
     def test_raw_json_only_shows_config_content(self, app_client):
         """Raw JSON route should only display the opencode.json config content."""
+        import shutil
+        import tempfile
+        from pathlib import Path
+
         from app import create_app
         from app.config_io import ConfigPathManager
-
-        import tempfile
-        import shutil
-        from pathlib import Path
 
         tmp = tempfile.mkdtemp()
         try:
@@ -248,12 +248,12 @@ class TestNoDotEnvRead:
 
     def test_env_file_content_not_in_response(self, app_client):
         """Application should not read from .env files in routes."""
+        import shutil
+        import tempfile
+        from pathlib import Path
+
         from app import create_app
         from app.config_io import ConfigPathManager
-
-        import tempfile
-        import shutil
-        from pathlib import Path
 
         tmp = tempfile.mkdtemp()
         try:

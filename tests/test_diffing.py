@@ -1,13 +1,10 @@
 """Tests for the Diff Engine."""
 
-import pytest
 from app.diffing import (
-    DiffResult,
-    DiffEntry,
-    generate_diff,
-    apply_diff,
-    highlight_models,
     _flatten_dict,
+    apply_diff,
+    generate_diff,
+    highlight_models,
 )
 
 

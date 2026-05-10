@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from app.profiles import ProfileManager
 from app.config_io import ConfigIO, ConfigPathManager
+from app.profiles import ProfileManager
 
 
 def _deep_merge(base: dict, overlay: dict) -> dict:

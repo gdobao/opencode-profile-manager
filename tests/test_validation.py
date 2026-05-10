@@ -1,8 +1,6 @@
 """Tests for the Validation Engine."""
 
-import pytest
 from app.validation import ValidationEngine, ValidationResult
-
 
 VALID_CFG = {
     "model": "openai/gpt-4o",

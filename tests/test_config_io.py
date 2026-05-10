@@ -2,9 +2,7 @@
 
 import json
 import os
-import pytest
 from pathlib import Path
-import shutil
 
 from app.config_io import (
     ConfigIO,

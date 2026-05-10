@@ -1,10 +1,10 @@
 """Pytest fixtures for opencode-profile-manager tests."""
 
 import json
-from pathlib import Path
-import pytest
-import tempfile
 import shutil
+from pathlib import Path
+
+import pytest
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -57,8 +57,8 @@ def temp_config_dir_empty(tmp_path):
 @pytest.fixture
 def app_client(temp_config_dir):
     """Provide a Flask test client against the temp config directory."""
-    from app.config_io import ConfigIO, ConfigPathManager
     from app import create_app
+    from app.config_io import ConfigPathManager
 
     path_manager = ConfigPathManager(override=temp_config_dir / "opencode.json")
     app = create_app(path_manager)

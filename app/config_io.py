@@ -1,10 +1,8 @@
 """Config I/O: read, validate, and atomic write for opencode.json."""
 
-from dataclasses import dataclass
-from pathlib import Path
 import json
-import os
 import shutil
+from pathlib import Path
 
 
 class ParseError(Exception):
